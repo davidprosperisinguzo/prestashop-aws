@@ -1,0 +1,39 @@
+---
+# PrestaShop deployment playbook.
+# Terraform provisions the MySQL database; the PrestaShop setup wizard completes app configuration.
+
+- name: Deploy PrestaShop
+  hosts: webservers
+  become: true
+  vars:
+    prestashop_version: "8.1.5"
+    prestashop_download_url: "https://github.com/PrestaShop/PrestaShop/releases/download/{{ prestashop_version }}/prestashop_{{ prestashop_version }}.zip"
+
+  pre_tasks:
+    - name: Wait for database connectivity
+      wait_for:
+        host: "{{ db_host }}"
+        port: "{{ db_port }}"
+        timeout: 60
+        state: started
+
+  roles:
+    - common
+    - nginx
+    - prestashop
+
+  post_tasks:
+    - name: Wait for the web server to be ready
+      wait_for:
+        host: 127.0.0.1
+        port: 80
+        timeout: 60
+        state: started
+
+    - name: Display deployment status
+      debug:
+        msg: |
+          PrestaShop files are deployed and the web server is responding.
+          Complete the PrestaShop setup wizard before using the shop.
+          URL: http://{{ inventory_hostname }}/
+          Admin URL: http://{{ inventory_hostname }}/admin/

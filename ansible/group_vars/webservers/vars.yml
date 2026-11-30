@@ -1,0 +1,28 @@
+# Ansible Variables for PrestaShop Web Server
+
+# PrestaShop Configuration
+prestashop_version: "8.1.5"
+prestashop_download_url: "https://github.com/PrestaShop/PrestaShop/releases/download/{{ prestashop_version }}/prestashop_{{ prestashop_version }}.zip"
+prestashop_admin_email: "admin@example.com"
+prestashop_admin_firstname: "Admin"
+prestashop_admin_lastname: "User"
+prestashop_shop_name: "PrestaShop Demo Shop"
+prestashop_shop_locale: "en"
+prestashop_shop_currency: "USD"
+
+# Web Server Configuration
+app_user: "www-data"
+app_group: "www-data"
+document_root: "/var/www/prestashop"
+nginx_worker_processes: "auto"
+
+# PHP Configuration
+php_memory_limit: "512M"
+php_max_execution_time: 300
+php_max_input_vars: 15000
+
+# MySQL Configuration (db_host is supplied through the Ansible inventory)
+db_port: 3306
+db_name: "prestashop"
+db_username: "prestashop_admin"
+db_password: "{{ lookup('ansible.builtin.env', 'DB_PASSWORD', default=undef()) }}"

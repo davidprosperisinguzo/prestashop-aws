@@ -1,0 +1,14 @@
+/terraform/.terraform/
+/terraform/*.tfstate
+/terraform/*.tfstate.*
+/terraform/*.tfvars
+!/terraform/terraform.tfvars.example
+/terraform/*.tfplan
+/ansible/inventory.ini
+*.pem
+*.docx
+report*
+*/screenshots
+/report.md
+/Assignment_2_PreStaShop_AWS_Documentation.docx
+/screenshots/

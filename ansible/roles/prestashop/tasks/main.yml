@@ -1,0 +1,112 @@
+# PrestaShop role - Download, extract, and configure PrestaShop
+
+- name: Download PrestaShop
+  get_url:
+    url: "{{ prestashop_download_url }}"
+    dest: /tmp/prestashop-release.zip
+    timeout: 300
+  register: prestashop_download
+  retries: 3
+  delay: 10
+  until: prestashop_download is succeeded
+
+- name: Create document root directory
+  file:
+    path: "{{ document_root }}"
+    state: directory
+    owner: "{{ app_user }}"
+    group: "{{ app_group }}"
+    mode: '0755'
+
+- name: Create temporary release extraction directory
+  file:
+    path: /tmp/prestashop-release
+    state: directory
+    mode: '0755'
+
+- name: Extract PrestaShop release package
+  unarchive:
+    src: /tmp/prestashop-release.zip
+    dest: /tmp/prestashop-release
+    remote_src: true
+
+- name: Extract PrestaShop application archive
+  unarchive:
+    src: /tmp/prestashop-release/prestashop.zip
+    dest: "{{ document_root }}"
+    remote_src: true
+    creates: "{{ document_root }}/index.php"
+
+- name: Set PrestaShop directory permissions
+  file:
+    path: "{{ document_root }}"
+    owner: "{{ app_user }}"
+    group: "{{ app_group }}"
+    recurse: true
+    mode: '0755'
+
+- name: Create PrestaShop specific directories
+  file:
+    path: "{{ document_root }}/{{ item }}"
+    state: directory
+    owner: "{{ app_user }}"
+    group: "{{ app_group }}"
+    mode: '0755'
+  loop:
+    - config
+    - var
+    - log
+    - modules
+    - themes
+    - override
+    - translations
+    - cache
+    - img
+    - downloads
+
+- name: Set specific permissions for cache and log directories
+  file:
+    path: "{{ document_root }}/{{ item }}"
+    owner: "{{ app_user }}"
+    group: "{{ app_user }}"
+    mode: '0775'
+  loop:
+    - cache
+    - log
+    - var
+    - img
+
+- name: Set permissions for config directory
+  file:
+    path: "{{ document_root }}/config"
+    owner: "{{ app_user }}"
+    group: "{{ app_user }}"
+    mode: '0755'
+
+- name: Set permissions for overrides directory
+  file:
+    path: "{{ document_root }}/override"
+    owner: "{{ app_user }}"
+    group: "{{ app_user }}"
+    mode: '0775'
+
+- name: Clean up extracted release package
+  file:
+    path: /tmp/prestashop-release
+    state: absent
+
+- name: Clean up downloaded archive
+  file:
+    path: /tmp/prestashop-release.zip
+    state: absent
+
+- name: Verify PrestaShop installation files exist
+  stat:
+    path: "{{ document_root }}/index.php"
+  register: prestashop_files
+
+- name: Assert PrestaShop is installed
+  assert:
+    that:
+      - prestashop_files.stat.exists
+    fail_msg: "PrestaShop installation files not found!"

@@ -1,0 +1,35 @@
+# Common role - Install common packages and configure system
+
+- name: Update apt cache
+  apt:
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Install common utilities
+  apt:
+    name:
+      - curl
+      - wget
+      - unzip
+      - git
+      - software-properties-common
+      - apt-transport-https
+      - ca-certificates
+    state: present
+
+- name: Install Python for Ansible
+  apt:
+    name:
+      - python3
+      - python3-pip
+      - python3-dev
+    state: present
+
+- name: Configure timezone
+  timezone:
+    name: "UTC"
+
+- name: Disable unattended-upgrades (to prevent auto-updates during deployment)
+  systemd:
+    name: "unattended-upgrades"
+    enabled: no

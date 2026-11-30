@@ -1,0 +1,13 @@
+# Ansible Inventory Template for PrestaShop Deployment
+# Replace placeholder values with outputs from terraform output -json
+
+[webservers]
+prestashop-web ansible_host=REPLACE_WITH_EC2_PUBLIC_IP ansible_user=ubuntu ansible_ssh_private_key_file=/home/ubuntu/.ssh/prestashop-key.pem
+
+[all:vars]
+ansible_python_interpreter=/usr/bin/python3
+ansible_ssh_common_args='-o StrictHostKeyChecking=accept-new'
+db_host=REPLACE_WITH_RDS_HOSTNAME
+db_name=prestashop
+db_username=prestashop_admin
+db_port=3306

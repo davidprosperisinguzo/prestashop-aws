@@ -1,0 +1,53 @@
+# Nginx configuration for PrestaShop
+# {{ ansible_managed }}
+
+server {
+    listen 80;
+    server_name _;
+
+    root {{ document_root | default('/var/www/prestashop') }};
+    index index.php index.html;
+
+    # Logging
+    access_log /var/log/nginx/prestashop_access.log;
+    error_log /var/log/nginx/prestashop_error.log;
+
+    # PrestaShop specific rules
+    location / {
+        try_files $uri $uri/ /index.php$is_args$args;
+    }
+
+    # Deny access to hidden files
+    location ~ /\. {
+        deny all;
+    }
+
+    # PHP handling
+    location ~ \.php$ {
+        include snippets/fastcgi-php.conf;
+        fastcgi_pass unix:/run/php/php{{ php_version }}-fpm.sock;
+        fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
+        include fastcgi_params;
+
+        fastcgi_param HTTP_PROXY "";
+        fastcgi_buffer_size 128k;
+        fastcgi_buffers 4 256k;
+        fastcgi_busy_buffers_size 256k;
+    }
+
+    # Cache static files
+    location ~* \.(jpg|jpeg|png|gif|ico|css|js|pdf|txt|woff|woff2|ttf|eot|svg)$ {
+        expires 30d;
+        add_header Cache-Control "public, immutable";
+    }
+
+    # PrestaShop admin panel protection
+    location ~ ^/(admin|dev)/ {
+        try_files $uri $uri/ /index.php$is_args$args;
+    }
+
+    # Security headers
+    add_header X-Frame-Options "SAMEORIGIN" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-XSS-Protection "1; mode=block" always;
+}

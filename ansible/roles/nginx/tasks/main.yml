@@ -1,0 +1,112 @@
+# Nginx role - Install and configure Nginx web server
+
+- name: Install Nginx
+  apt:
+    name: nginx
+    state: present
+
+- name: Install PHP and required extensions
+  apt:
+    name:
+      - php
+      - php-fpm
+      - php-mysql
+      - php-curl
+      - php-gd
+      - php-mbstring
+      - php-xml
+      - php-zip
+      - php-bcmath
+      - php-intl
+      - php-redis
+      - php-apcu
+    state: present
+  notify: Restart PHP-FPM
+
+- name: Detect installed PHP version
+  command: php -r 'echo PHP_MAJOR_VERSION . "." . PHP_MINOR_VERSION;'
+  register: php_version_command
+  changed_when: false
+
+- name: Set PHP version fact
+  set_fact:
+    php_version: "{{ php_version_command.stdout }}"
+
+- name: Install additional packages
+  apt:
+    name:
+      - libzip-dev
+      - libpng-dev
+      - libjpeg-dev
+      - libfreetype6-dev
+      - libonig-dev
+      - libxml2-dev
+    state: present
+
+- name: Configure PHP memory limit
+  lineinfile:
+    path: "/etc/php/{{ php_version }}/fpm/php.ini"
+    regexp: "^memory_limit = "
+    line: "memory_limit = {{ php_memory_limit | default('512M') }}"
+  notify: Restart PHP-FPM
+
+- name: Configure PHP max execution time
+  lineinfile:
+    path: "/etc/php/{{ php_version }}/fpm/php.ini"
+    regexp: "^max_execution_time = "
+    line: "max_execution_time = {{ php_max_execution_time | default('300') }}"
+  notify: Restart PHP-FPM
+
+- name: Configure PHP max input vars
+  lineinfile:
+    path: "/etc/php/{{ php_version }}/fpm/php.ini"
+    regexp: "^max_input_vars = "
+    line: "max_input_vars = {{ php_max_input_vars | default('15000') }}"
+  notify: Restart PHP-FPM
+
+- name: Create document root directory
+  file:
+    path: "{{ document_root | default('/var/www/prestashop') }}"
+    state: directory
+    owner: "{{ app_user | default('www-data') }}"
+    group: "{{ app_group | default('www-data') }}"
+    mode: '0755'
+
+- name: Set up Nginx server block for PrestaShop
+  template:
+    src: prestashop.conf.j2
+    dest: /etc/nginx/sites-available/prestashop
+    mode: '0644'
+  notify: Reload Nginx
+
+- name: Enable PrestaShop site
+  file:
+    src: /etc/nginx/sites-available/prestashop
+    dest: /etc/nginx/sites-enabled/prestashop
+    state: link
+
+- name: Remove default Nginx site
+  file:
+    path: /etc/nginx/sites-enabled/default
+    state: absent
+
+- name: Validate Nginx configuration
+  command: nginx -t
+  changed_when: false
+
+- name: Reload Nginx to apply the PrestaShop site
+  systemd:
+    name: nginx
+    state: reloaded
+
+- name: Ensure Nginx is running and enabled
+  systemd:
+    name: nginx
+    state: started
+    enabled: yes
+
+- name: Ensure PHP-FPM is running and enabled
+  systemd:
+    name: "php{{ php_version }}-fpm"
+    state: started
+    enabled: yes
